@@ -1574,7 +1574,7 @@ def can_save_submission(role: models.SubmissionRole, data: dict, status: str):
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-def update_submission(
+async def update_submission(
     id: str,
     body: schemas_submission.SubmissionMetadataSchemaPatch,
     db: Session = Depends(get_db),
@@ -1675,7 +1675,7 @@ def remove_submission_role(
     tags=["metadata_submission"],
     responses=login_required_responses,
 )
-def delete_submission(
+async def delete_submission(
     id: str,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1767,7 +1767,7 @@ async def unlock_submission(
     response_model=schemas_submission.SubmissionMetadataSchema,
     status_code=201,
 )
-def submit_metadata(
+async def submit_metadata(
     body: schemas_submission.SubmissionMetadataSchemaCreate,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
