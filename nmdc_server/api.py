@@ -311,6 +311,11 @@ def search_biosample(
     db: Session = Depends(get_db),
     pagination: Pagination = Depends(),
 ):
+    if pagination.limit == 0:
+        count = crud.count_biosample(db, query.conditions)
+        response.headers.update(pagination.headers(None, count))
+        return {"count": count, "results": []}
+
     data_object_filter = query.data_object_filter
 
     data_object_ids = set()

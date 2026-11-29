@@ -59,3 +59,15 @@ def test_last_page(db: Session, client: TestClient):
     assert "offset=0" in links["first"]
     assert "next" not in links
     assert "offset=9" in links["last"]
+
+
+def test_biosample_search_with_limit_0_returns_count_only(db: Session, client: TestClient):
+    for _ in range(3):
+        fakes.BiosampleFactory()
+    db.commit()
+
+    resp = client.post("/api/biosample/search?limit=0")
+    assert resp.status_code == 200
+    assert resp.json() == {"count": 3, "results": []}
+    assert int(resp.headers["Resource-Count"]) == 3
+    assert "Links" not in resp.headers

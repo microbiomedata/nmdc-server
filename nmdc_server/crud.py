@@ -462,6 +462,14 @@ def search_biosample(
     ).execute(db, prefetch_omics_processing_data)
 
 
+def count_biosample(
+    db: Session,
+    conditions: List[query.ConditionSchema],
+) -> int:
+    """Return the count of biosamples matching the search conditions without joining related rows."""
+    return query.BiosampleQuerySchema(conditions=conditions).count(db)
+
+
 def get_biosample_ids(
     db: Session,
     conditions: List[query.ConditionSchema],

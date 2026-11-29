@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, TypedDict
+from typing import Any, Dict, List, Optional, TypedDict
 
 from fastapi import Query, Request, Response
 from sqlalchemy import orm
@@ -22,7 +22,7 @@ class Pagination:
         request: Request,
         response: Response,
         offset: int = Query(default=DEFAULT_OFFSET, ge=0),
-        limit: int = Query(default=DEFAULT_LIMIT, ge=1),
+        limit: int = Query(default=DEFAULT_LIMIT, ge=0),
     ):
         self._request = request
         self._response = response
@@ -32,11 +32,15 @@ class Pagination:
     def paginate(self, query: orm.Query, count: int) -> orm.Query:
         return query.limit(self.limit).offset(self.offset)
 
-    def headers(self, query: orm.Query, count: int) -> Dict[str, str]:
+    def headers(self, query: Optional[orm.Query], count: int) -> Dict[str, str]:
         """Generate pagination link headers.
 
         https://datatracker.ietf.org/doc/html/rfc5988
         """
+        if self.limit <= 0:
+            return {
+                "Resource-Count": str(count),
+            }
 
         def url(name: str, offset: int) -> str:
             return (
