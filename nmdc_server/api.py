@@ -106,7 +106,7 @@ async def get_version() -> schemas.VersionInfo:
 
 # get the current user information
 @router.get("/me", tags=["user"], name="Return the current user name")
-async def me(user: User = Depends(get_current_user)):
+def me(user: User = Depends(get_current_user)):
     return user
 
 
@@ -188,7 +188,7 @@ def text_search(terms: str, limit=6, db: Session = Depends(get_db)):
     tags=["aggregation"],
     response_model_exclude_unset=True,
 )
-async def get_database_summary(db: Session = Depends(get_db)):
+def get_database_summary(db: Session = Depends(get_db)):
     return crud.get_database_summary(db)
 
 
@@ -197,7 +197,7 @@ async def get_database_summary(db: Session = Depends(get_db)):
     response_model=schemas.AggregationSummary,
     tags=["aggregation"],
 )
-async def get_aggregated_stats(db: Session = Depends(get_db)):
+def get_aggregated_stats(db: Session = Depends(get_db)):
     return crud.get_aggregated_stats(db)
 
 
@@ -206,7 +206,7 @@ async def get_aggregated_stats(db: Session = Depends(get_db)):
     response_model=schemas.AdminStats,
     tags=["administration"],
 )
-async def get_admin_stats(
+def get_admin_stats(
     db: Session = Depends(get_db),
     user: models.User = Depends(admin_required),
 ):
@@ -218,7 +218,7 @@ async def get_admin_stats(
 
 
 @router.get("/admin/data_object_report", name="Get a data object report")
-async def get_data_object_report(
+def get_data_object_report(
     db: Session = Depends(get_db),
     user: models.User = Depends(admin_required),
     variant: DataObjectReportVariant = Query(
@@ -260,7 +260,7 @@ async def get_data_object_report(
     response_model=List[schemas.EnvironmentSankeyAggregation],
     tags=["aggregation"],
 )
-async def get_environmental_sankey(
+def get_environmental_sankey(
     query: query.BiosampleQuerySchema = query.BiosampleQuerySchema(),
     db: Session = Depends(get_db),
 ):
@@ -272,7 +272,7 @@ async def get_environmental_sankey(
     response_model=List[schemas.EnvironmentGeospatialAggregation],
     tags=["aggregation"],
 )
-async def get_environmental_geospatial(
+def get_environmental_geospatial(
     query: query.BiosampleQuerySchema = query.BiosampleQuerySchema(), db: Session = Depends(get_db)
 ):
     return crud.get_environmental_geospatial(db, query)
@@ -305,7 +305,8 @@ def inject_download_counts(db: Session, results, data_object_ids: set[str]):
     name="Search for biosamples",
     description="Faceted search of biosample data.",
 )
-async def search_biosample(
+def search_biosample(
+    response: Response,
     query: query.BiosampleSearchQuery = query.BiosampleSearchQuery(),
     db: Session = Depends(get_db),
     pagination: Pagination = Depends(),
@@ -371,7 +372,7 @@ async def search_biosample(
     tags=["biosample"],
     name="Get all values of an attribute",
 )
-async def facet_biosample(query: query.FacetQuery, db: Session = Depends(get_db)):
+def facet_biosample(query: query.FacetQuery, db: Session = Depends(get_db)):
     return crud.facet_biosample(db, query.attribute, query.conditions)
 
 
@@ -381,7 +382,7 @@ async def facet_biosample(query: query.FacetQuery, db: Session = Depends(get_db)
     tags=["biosample"],
     name="Get all values of a non-string attribute with binning",
 )
-async def binned_facet_biosample(query: query.BinnedFacetQuery, db: Session = Depends(get_db)):
+def binned_facet_biosample(query: query.BinnedFacetQuery, db: Session = Depends(get_db)):
     return crud.binned_facet_biosample(db, **query.dict())
 
 
@@ -390,7 +391,7 @@ async def binned_facet_biosample(query: query.BinnedFacetQuery, db: Session = De
     response_model=schemas.Biosample,
     tags=["biosample"],
 )
-async def get_biosample(biosample_id: str, db: Session = Depends(get_db)):
+def get_biosample(biosample_id: str, db: Session = Depends(get_db)):
     db_biosample = crud.get_biosample(db, biosample_id)
     if db_biosample is None:
         raise HTTPException(status_code=404, detail="Biosample not found")
@@ -401,7 +402,7 @@ async def get_biosample(biosample_id: str, db: Session = Depends(get_db)):
     "/biosample/{biosample_id}/source_metadata",
     tags=["biosample"],
 )
-async def get_biosample_source_metadata(biosample_id: str, db: Session = Depends(get_db)):
+def get_biosample_source_metadata(biosample_id: str, db: Session = Depends(get_db)):
     """
     Get a single record of biosample source metadata from the BiosampleRelatedDocument table in postgres.
     """
@@ -557,7 +558,7 @@ async def download_metadata(q: query.MultiSearchQuery, db: Session = Depends(get
     response_model=schemas.EnvoTreeResponse,
     tags=["envo"],
 )
-async def get_envo_tree():
+def get_envo_tree():
     return schemas.EnvoTreeResponse(trees=nested_envo_trees())
 
 
@@ -566,7 +567,7 @@ async def get_envo_tree():
     response_model=schemas.KeggTermListResponse,
     tags=["kegg"],
 )
-async def get_kegg_terms_for_module(module: str, db: Session = Depends(get_db)):
+def get_kegg_terms_for_module(module: str, db: Session = Depends(get_db)):
     terms = crud.list_ko_terms_for_module(db, module)
     return schemas.KeggTermListResponse(terms=terms)
 
@@ -576,7 +577,7 @@ async def get_kegg_terms_for_module(module: str, db: Session = Depends(get_db)):
     response_model=schemas.KeggTermListResponse,
     tags=["kegg"],
 )
-async def get_kegg_terms_for_pathway(pathway: str, db: Session = Depends(get_db)):
+def get_kegg_terms_for_pathway(pathway: str, db: Session = Depends(get_db)):
     terms = crud.list_ko_terms_for_pathway(db, pathway)
     return schemas.KeggTermListResponse(terms=terms)
 
@@ -586,7 +587,7 @@ async def get_kegg_terms_for_pathway(pathway: str, db: Session = Depends(get_db)
     response_model=schemas.KeggTermTextListResponse,
     tags=["kegg"],
 )
-async def kegg_text_search(query: str, limit=20, db: Session = Depends(get_db)):
+def kegg_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     terms = crud.kegg_text_search(db, query, limit)
     return schemas.KeggTermTextListResponse(terms=terms)
 
@@ -596,7 +597,7 @@ async def kegg_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     response_model=schemas.KeggTermTextListResponse,
     tags=["gene_function"],
 )
-async def cog_text_search(query: str, limit=20, db: Session = Depends(get_db)):
+def cog_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     terms = crud.cog_text_search(db, query, limit)
     return schemas.KeggTermTextListResponse(terms=terms)
 
@@ -606,7 +607,7 @@ async def cog_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     response_model=schemas.KeggTermTextListResponse,
     tags=["gene_function"],
 )
-async def pfam_text_search(query: str, limit=20, db: Session = Depends(get_db)):
+def pfam_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     terms = crud.pfam_text_search(db, query, limit)
     return schemas.KeggTermTextListResponse(terms=terms)
 
@@ -616,7 +617,7 @@ async def pfam_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     response_model=schemas.KeggTermTextListResponse,
     tags=["gene_function"],
 )
-async def go_text_search(query: str, limit=20, db: Session = Depends(get_db)):
+def go_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     terms = crud.go_text_search(db, query, limit)
     return schemas.KeggTermTextListResponse(terms=terms)
 
@@ -629,7 +630,7 @@ async def go_text_search(query: str, limit=20, db: Session = Depends(get_db)):
     name="Search for studies",
     description="Faceted search of study data.",
 )
-async def search_study(
+def search_study(
     q: query.SearchQuery = query.SearchQuery(),
     db: Session = Depends(get_db),
     pagination: Pagination = Depends(),
@@ -698,7 +699,7 @@ async def search_study(
     tags=["study"],
     name="Get all values of an attribute",
 )
-async def facet_study(query: query.FacetQuery, db: Session = Depends(get_db)):
+def facet_study(query: query.FacetQuery, db: Session = Depends(get_db)):
     return crud.facet_study(db, query.attribute, query.conditions)
 
 
@@ -708,7 +709,7 @@ async def facet_study(query: query.FacetQuery, db: Session = Depends(get_db)):
     tags=["study"],
     name="Get all values of a non-string attribute with binning",
 )
-async def binned_facet_study(query: query.BinnedFacetQuery, db: Session = Depends(get_db)):
+def binned_facet_study(query: query.BinnedFacetQuery, db: Session = Depends(get_db)):
     return crud.binned_facet_study(db, **query.dict())
 
 
@@ -717,7 +718,7 @@ async def binned_facet_study(query: query.BinnedFacetQuery, db: Session = Depend
     response_model=schemas.Study,
     tags=["study"],
 )
-async def get_study(study_id: str, db: Session = Depends(get_db)):
+def get_study(study_id: str, db: Session = Depends(get_db)):
     db_study = crud.get_study(db, study_id)
 
     children_condition: List[query.ConditionSchema] = [
@@ -739,7 +740,7 @@ async def get_study(study_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/study/{study_id}/image", tags=["study"])
-async def get_study_image(study_id: str, db: Session = Depends(get_db)):
+def get_study_image(study_id: str, db: Session = Depends(get_db)):
     image = crud.get_study_image(db, study_id)
     if image is None:
         raise HTTPException(status_code=404, detail="No image exists for this study")
@@ -750,7 +751,7 @@ async def get_study_image(study_id: str, db: Session = Depends(get_db)):
     "/study/{study_id}/source_metadata",
     tags=["study"],
 )
-async def get_study_source_metadata(study_id: str, db: Session = Depends(get_db)):
+def get_study_source_metadata(study_id: str, db: Session = Depends(get_db)):
     """
     Get a single record of study source metadata from the BiosampleRelatedDocument table in postgres.
     """
@@ -773,7 +774,7 @@ async def get_study_source_metadata(study_id: str, db: Session = Depends(get_db)
     name="Search for data generations",
     description="Faceted search of data_generation data.",
 )
-async def search_omics_processing(
+def search_omics_processing(
     query: query.SearchQuery = query.SearchQuery(),
     db: Session = Depends(get_db),
     pagination: Pagination = Depends(),
@@ -787,7 +788,7 @@ async def search_omics_processing(
     tags=["data_generation"],
     name="Get all values of an attribute",
 )
-async def facet_omics_processing(query: query.FacetQuery, db: Session = Depends(get_db)):
+def facet_omics_processing(query: query.FacetQuery, db: Session = Depends(get_db)):
     return crud.facet_omics_processing(db, query.attribute, query.conditions)
 
 
@@ -797,7 +798,7 @@ async def facet_omics_processing(query: query.FacetQuery, db: Session = Depends(
     tags=["data_generation"],
     name="Get all values of a non-string attribute with binning",
 )
-async def binned_facet_omics_processing(
+def binned_facet_omics_processing(
     query: query.BinnedFacetQuery, db: Session = Depends(get_db)
 ):
     return crud.binned_facet_omics_processing(db, **query.dict())
@@ -808,7 +809,7 @@ async def binned_facet_omics_processing(
     response_model=schemas.OmicsProcessing,
     tags=["data_generation"],
 )
-async def get_omics_processing(data_generation_id: str, db: Session = Depends(get_db)):
+def get_omics_processing(data_generation_id: str, db: Session = Depends(get_db)):
     db_omics_processing = crud.get_omics_processing(db, data_generation_id)
     if db_omics_processing is None:
         raise HTTPException(status_code=404, detail="OmicsProcessing not found")
@@ -820,7 +821,7 @@ async def get_omics_processing(data_generation_id: str, db: Session = Depends(ge
     response_model=List[schemas.DataObject],
     tags=["data_generation"],
 )
-async def list_omics_processing_data_objects(
+def list_omics_processing_data_objects(
     data_generation_id: str, db: Session = Depends(get_db)
 ):
     return crud.list_omics_processing_data_objects(db, data_generation_id).all()
@@ -832,7 +833,7 @@ async def list_omics_processing_data_objects(
     response_model=schemas.DataObject,
     tags=["data_object"],
 )
-async def get_data_object(data_object_id: str, db: Session = Depends(get_db)):
+def get_data_object(data_object_id: str, db: Session = Depends(get_db)):
     db_data_object = crud.get_data_object(db, data_object_id)
     if db_data_object is None:
         raise HTTPException(status_code=404, detail="DataObject not found")
@@ -844,7 +845,7 @@ async def get_data_object(data_object_id: str, db: Session = Depends(get_db)):
     tags=["data_object"],
     responses=login_required_responses,
 )
-async def download_data_object(
+def download_data_object(
     data_object_id: str,
     user_agent: Optional[str] = Header(None),
     x_forwarded_for: Optional[str] = Header(None),
@@ -877,7 +878,7 @@ async def download_data_object(
 
 
 @router.get("/data_object/{data_object_id}/get_html_content_url")
-async def get_data_object_html_content(data_object_id: str, db: Session = Depends(get_db)):
+def get_data_object_html_content(data_object_id: str, db: Session = Depends(get_db)):
     data_object = crud.get_data_object(db, data_object_id)
     if data_object is None:
         raise HTTPException(status_code=404, detail="DataObject not found")
@@ -918,7 +919,7 @@ def data_object_aggregation(
 
 
 @router.get("/principal_investigator/{principal_investigator_id}", tags=["principal_investigator"])
-async def get_pi_image(principal_investigator_id: UUID, db: Session = Depends(get_db)):
+def get_pi_image(principal_investigator_id: UUID, db: Session = Depends(get_db)):
     image = crud.get_pi_image(db, principal_investigator_id)
     if image is None:
         raise HTTPException(status_code=404, detail="Principal investigator  not found")
@@ -933,7 +934,7 @@ async def get_pi_image(principal_investigator_id: UUID, db: Session = Depends(ge
     responses=login_required_responses,
     status_code=201,
 )
-async def create_bulk_download(
+def create_bulk_download(
     user_agent: Optional[str] = Header(None),
     x_forwarded_for: Optional[str] = Header(None),
     query: query.BiosampleQuerySchema = query.BiosampleQuerySchema(),
@@ -962,7 +963,7 @@ async def create_bulk_download(
     tags=["download"],
     response_model=query.DataObjectAggregation,
 )
-async def get_data_object_aggregation(
+def get_data_object_aggregation(
     query: query.DataObjectQuerySchema = query.DataObjectQuerySchema(),
     db: Session = Depends(get_db),
 ):
@@ -1001,7 +1002,7 @@ async def stream_zip_archive(zip_file_descriptor: Dict[str, Any]):
     "/bulk_download/{bulk_download_id}/metadata/data_objects.json",
     tags=["download"],
 )
-async def get_bulk_download_data_object_metadata(
+def get_bulk_download_data_object_metadata(
     bulk_download_id: UUID,
     db: Session = Depends(get_db),
 ):
@@ -1044,7 +1045,7 @@ async def get_bulk_download_data_object_metadata(
     "/bulk_download/{bulk_download_id}/README.md",
     tags=["download"],
 )
-async def get_bulk_download_readme(
+def get_bulk_download_readme(
     bulk_download_id: UUID,
     db: Session = Depends(get_db),
 ):
@@ -1069,7 +1070,7 @@ async def get_bulk_download_readme(
     "/bulk_download/{bulk_download_id}/ro-crate-metadata.json",
     tags=["download"],
 )
-async def get_bulk_download_rocrate(
+def get_bulk_download_rocrate(
     bulk_download_id: UUID,
     db: Session = Depends(get_db),
 ):
@@ -1117,7 +1118,7 @@ async def get_bulk_download_rocrate(
     "/bulk_download/{bulk_download_id}",
     tags=["download"],
 )
-async def download_zip_file(
+def download_zip_file(
     bulk_download_id: UUID,
     db: Session = Depends(get_db),
 ):
@@ -1138,7 +1139,7 @@ async def download_zip_file(
     "/metadata_submission/mixs_report",
     tags=["metadata_submission"],
 )
-async def get_metadata_submissions_mixs(
+def get_metadata_submissions_mixs(
     db: Session = Depends(get_db), user: models.User = Depends(get_current_user)
 ):
     r"""
@@ -1347,7 +1348,7 @@ def check_permissible_val(
     "/metadata_submission/report",
     tags=["metadata_submission"],
 )
-async def get_metadata_submissions_report(
+def get_metadata_submissions_report(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
 ):
@@ -1447,7 +1448,7 @@ async def get_metadata_submissions_report(
     return response
 
 
-async def get_paginated_submission_list(
+def get_paginated_submission_list(
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
     pagination: Pagination = Depends(),
@@ -1474,7 +1475,7 @@ async def get_paginated_submission_list(
     responses=login_required_responses,
     response_model=query.Paginated[schemas_submission.SubmissionMetadataSchema],
 )
-async def list_submissions(submissions=Depends(get_paginated_submission_list)):
+def list_submissions(submissions=Depends(get_paginated_submission_list)):
     """Return a paginated list of submissions in full detail."""
     return submissions
 
@@ -1485,7 +1486,7 @@ async def list_submissions(submissions=Depends(get_paginated_submission_list)):
     responses=login_required_responses,
     response_model=query.Paginated[schemas_submission.SubmissionMetadataSchemaSlim],
 )
-async def list_submissions_slim(submissions=Depends(get_paginated_submission_list)):
+def list_submissions_slim(submissions=Depends(get_paginated_submission_list)):
     """Return a paginated list of submissions in slim format."""
     return submissions
 
@@ -1496,7 +1497,7 @@ async def list_submissions_slim(submissions=Depends(get_paginated_submission_lis
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def get_submission(
+def get_submission(
     id: str,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1572,7 +1573,7 @@ def can_save_submission(role: models.SubmissionRole, data: dict, status: str):
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def update_submission(
+def update_submission(
     id: str,
     body: schemas_submission.SubmissionMetadataSchemaPatch,
     db: Session = Depends(get_db),
@@ -1618,7 +1619,7 @@ async def get_transitions():
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def add_submission_role(
+def add_submission_role(
     id: str,
     body: schemas_submission.SubmissionMetadataRoleAdd,
     db: Session = Depends(get_db),
@@ -1649,7 +1650,7 @@ async def add_submission_role(
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def remove_submission_role(
+def remove_submission_role(
     id: str,
     orcid: str,
     db: Session = Depends(get_db),
@@ -1673,7 +1674,7 @@ async def remove_submission_role(
     tags=["metadata_submission"],
     responses=login_required_responses,
 )
-async def delete_submission(
+def delete_submission(
     id: str,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1700,7 +1701,7 @@ async def delete_submission(
 
 
 @router.put("/metadata_submission/{id}/lock")
-async def lock_submission(
+def lock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
@@ -1730,7 +1731,7 @@ async def lock_submission(
 
 
 @router.put("/metadata_submission/{id}/unlock")
-async def unlock_submission(
+def unlock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
@@ -1765,7 +1766,7 @@ async def unlock_submission(
     response_model=schemas_submission.SubmissionMetadataSchema,
     status_code=201,
 )
-async def submit_metadata(
+def submit_metadata(
     body: schemas_submission.SubmissionMetadataSchemaCreate,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1799,7 +1800,7 @@ async def submit_metadata(
     tags=["metadata_submission"],
     responses=login_required_responses,
 )
-async def suggest_metadata(
+def suggest_metadata(
     body: List[schemas_submission.MetadataSuggestionRequest],
     suggester: SampleMetadataSuggester = Depends(get_sample_metadata_suggester),
     types: Union[List[schemas_submission.MetadataSuggestionType], None] = Query(None),
@@ -1815,7 +1816,7 @@ async def suggest_metadata(
 
 
 @router.post("/metadata_submission/{id}/image/signed_upload_url", response_model=schemas.SignedUrl)
-async def generate_signed_upload_url(
+def generate_signed_upload_url(
     id: str,
     body: schemas.SignedUploadUrlRequest,
     user: models.User = Depends(get_current_user),
@@ -1850,7 +1851,7 @@ async def generate_signed_upload_url(
     "/metadata_submission/{submission_id}/finalize",
     response_model=schemas.SubmissionFinalizeResponse,
 )
-async def finalize_submission(
+def finalize_submission(
     submission_id: str,
     body: schemas.SubmissionFinalizeRequest,
     user: models.User = Depends(get_current_user),
@@ -1911,7 +1912,7 @@ class ImageType(StrEnum):
     "/metadata_submission/{id}/image/{image_type}",
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def set_submission_image(
+def set_submission_image(
     id: str,
     image_type: ImageType,
     body: schemas.UploadCompleteRequest,
@@ -1948,7 +1949,7 @@ async def set_submission_image(
     "/metadata_submission/{id}/image/{image_type}",
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def delete_submission_image(
+def delete_submission_image(
     id: str,
     image_type: ImageType,
     user: models.User = Depends(get_current_user),
@@ -2339,7 +2340,7 @@ def suggest_meta_from_study(
     response_model=query.Paginated[schemas.User],
     tags=["user"],
 )
-async def get_users(
+def get_users(
     db: Session = Depends(get_db),
     user: models.User = Depends(admin_required),
     pagination: Pagination = Depends(),
@@ -2360,7 +2361,7 @@ async def get_users(
 @router.post(
     "/users/{id}", responses=login_required_responses, response_model=schemas.User, tags=["user"]
 )
-async def update_user(
+def update_user(
     id: UUID,
     body: schemas.User,
     db: Session = Depends(get_db),
