@@ -6,6 +6,24 @@ events {
 
 http {
     include mime.types;
+
+    # Configure Nginx to compress response when request includes the `Accept-Encoding: gzip` header.
+    # Note: We don't bother having Nginx compress PNG, JPEG, etc. since those formats are already compressed.
+    # Docs: https://docs.nginx.com/nginx/admin-guide/web-server/compression/
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain
+        text/css
+        text/javascript
+        application/javascript
+        application/json
+        application/xml
+        image/svg+xml;
+
     server {
         listen 80;
         index index.html;
@@ -22,6 +40,14 @@ http {
             default_type application/json;
             add_header Cache-Control no-store;
             return 200 '{"web_server": true}';
+        }
+
+        # Note: The files in `/assets/` all have hashes appended to their names (before the suffix)
+        #       and those hashes change with every build; so we include response headers that tell
+        #       CDNs and web browsers to cache those files relatively aggressively (for up to a day).
+        location /assets/ {
+            add_header Cache-Control "public, max-age=3600, immutable";
+            try_files ${DOLLAR}uri =404;
         }
 
         location / {
