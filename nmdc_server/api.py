@@ -1702,7 +1702,7 @@ def delete_submission(
 
 
 @router.put("/metadata_submission/{id}/lock")
-def lock_submission(
+async def lock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
@@ -1732,7 +1732,7 @@ def lock_submission(
 
 
 @router.put("/metadata_submission/{id}/unlock")
-def unlock_submission(
+async def unlock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
