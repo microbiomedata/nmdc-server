@@ -32,7 +32,9 @@ from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import (  # type: ignore[attr-defined]
     Session,
     backref,
+    column_property,
     declared_attr,
+    deferred,
     query_expression,
     relationship,
 )
@@ -341,11 +343,24 @@ class PrincipalInvestigator(Base):
 
     # a PI profile image... originally we didn't have a place to store static content
     # so the image data is placed in the database.
-    image = Column(LargeBinary, nullable=True)
+    #
+    # Note: We defer loading the actual image data until we actually need it. That way, we can
+    #       determine whether it is present without waiting for all of its bytes to be transferred.
+    #       Docs: https://docs.sqlalchemy.org/en/21/orm/mapping_api.html#sqlalchemy.orm.column_property
+    #
+    image = column_property(Column(LargeBinary, nullable=True), deferred=True)
+    has_image = column_property(image.columns[0].isnot(None))
 
     @property
     def profile_image_url(self) -> Optional[str]:
-        if self.image:
+        # If we've already attempted to load the image, itself, into memory, go ahead and use that
+        # to determine whether an image exists. Otherwise, use the lighter-weight flag.
+        if "image" in self.__dict__:
+            has_img = self.__dict__["image"] is not None
+        else:
+            has_img = bool(self.has_image)
+
+        if has_img:
             return f"/api/principal_investigator/{self.id}"
         return None
 
@@ -461,11 +476,24 @@ class Study(Base, AnnotatedModel):
     )
     # Keep the singular virtual attribute for backwards compatibility
     principal_investigator_name = association_proxy("principal_investigators", "name")
-    image = Column(LargeBinary, nullable=True)
+    #
+    # Note: We defer loading the actual image data until we actually need it. That way, we can
+    #       determine whether it is present without waiting for all of its bytes to be transferred.
+    #       Docs: https://docs.sqlalchemy.org/en/21/orm/mapping_api.html#sqlalchemy.orm.column_property
+    #
+    image = column_property(Column(LargeBinary, nullable=True), deferred=True)
+    has_image = column_property(image.columns[0].isnot(None))
 
     @property
     def image_url(self):
-        if self.image:
+        # If we've already attempted to load the image, itself, into memory, go ahead and use that
+        # to determine whether an image exists. Otherwise, use the lighter-weight flag.
+        if "image" in self.__dict__:
+            has_img = self.__dict__["image"] is not None
+        else:
+            has_img = bool(self.has_image)
+
+        if has_img:
             return f"/api/study/{self.id}/image"
         return ""
 
