@@ -803,9 +803,7 @@ def facet_omics_processing(query: query.FacetQuery, db: Session = Depends(get_db
     tags=["data_generation"],
     name="Get all values of a non-string attribute with binning",
 )
-def binned_facet_omics_processing(
-    query: query.BinnedFacetQuery, db: Session = Depends(get_db)
-):
+def binned_facet_omics_processing(query: query.BinnedFacetQuery, db: Session = Depends(get_db)):
     return crud.binned_facet_omics_processing(db, **query.dict())
 
 
@@ -826,9 +824,7 @@ def get_omics_processing(data_generation_id: str, db: Session = Depends(get_db))
     response_model=List[schemas.DataObject],
     tags=["data_generation"],
 )
-def list_omics_processing_data_objects(
-    data_generation_id: str, db: Session = Depends(get_db)
-):
+def list_omics_processing_data_objects(data_generation_id: str, db: Session = Depends(get_db)):
     return crud.list_omics_processing_data_objects(db, data_generation_id).all()
 
 

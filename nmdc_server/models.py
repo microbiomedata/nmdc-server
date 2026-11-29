@@ -34,7 +34,6 @@ from sqlalchemy.orm import (  # type: ignore[attr-defined]
     backref,
     column_property,
     declared_attr,
-    deferred,
     query_expression,
     relationship,
 )
