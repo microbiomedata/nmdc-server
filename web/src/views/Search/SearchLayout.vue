@@ -89,6 +89,20 @@ function selectStudyAndOmics(studyId: string, omicsType: string) {
   setConditions([...stateRefs.conditions.value, ...conditions]);
 }
 
+const activeVisTab = ref(route.query.view as string || VisualizationTabs.DataTypes);
+const activeResultsTab = ref(route.query.results as string || ResultsTabs.Studies);
+
+// Keep track of whether the "Samples" tab has ever been active. Until it has, we will
+// include `?limit=0` in our request for biosamples; since, when we are populating
+// the "Studies" tab, we only care about the _quantity_ of biosamples, not the rest of
+// the details of biosamples. Using `?limit=0` tells the backend to just _count_ them.
+const hasSamplesTabBeenActive = ref(activeResultsTab.value === ResultsTabs.Samples);
+watch(activeResultsTab, (tab) => {
+  if (tab === ResultsTabs.Samples) {
+    hasSamplesTabBeenActive.value = true;
+  }
+});
+
 const includeSupersededWorkflowExecutions = ref(stateRefs.includeSupersededWorkflowExecutions);
 const biosample = usePaginatedResults(
   stateRefs.conditions,
@@ -96,7 +110,10 @@ const biosample = usePaginatedResults(
   dataObjectFilter,
   10,
   computed(() => true),
-  computed(() => ({ include_superseded_workflow_executions: includeSupersededWorkflowExecutions.value })),
+  computed(() => ({
+    include_superseded_workflow_executions: includeSupersededWorkflowExecutions.value,
+    ...(hasSamplesTabBeenActive.value ? {} : { limit: 0 }),
+  })),
 );
 const studyType = types.study;
 const studySummaryData = useFacetSummaryData({
@@ -116,8 +133,6 @@ const studyResults = computed<StudySearchResult[]>(() => Object.values(study.dat
   })));
 
 const loggedInUser = computed(() => stateRefs.user.value !== null);
-const activeVisTab = ref(route.query.view as string || VisualizationTabs.DataTypes);
-const activeResultsTab = ref(route.query.results as string || ResultsTabs.Studies);
 const gatedDataVisConditions = useClockGate(
   computed(() => (activeVisTab.value === VisualizationTabs.DataTypes)),
   stateRefs.conditions,
