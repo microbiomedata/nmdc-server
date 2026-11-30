@@ -37,6 +37,9 @@ class Pagination:
 
         https://datatracker.ietf.org/doc/html/rfc5988
         """
+
+        # If the "limit" is 0 (or less), don't bother computing or including "Links", since saying
+        # "you can get the first/last/prev/next of your 0 rows at these other URLs" makes no sense.
         if self.limit <= 0:
             return {
                 "Resource-Count": str(count),
