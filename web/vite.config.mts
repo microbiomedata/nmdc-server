@@ -26,11 +26,22 @@ export default defineConfig({
       dts: 'src/components.d.ts',
     }),
     Fonts({
+      custom: {
+        families: [],
+        // Disable the fetching of fonts until they are actually needed. While this might slow down
+        // the appearance of text that uses a font for the first time, it spares modern web browsers
+        // from downloading the fonts in a bunch of fallback formats they will never utilize.
+        preload: false,
+      },
       fontsource: {
         families: [
           {
             name: 'Roboto',
-            weights: [100, 300, 400, 500, 700, 900],
+            // Note: We omit `100` (thin), `300` (light), and `900` (black) because we don't use
+            //       then within our application.
+            weights: [400, 500, 700],
+            // Only load latin fonts (no Cyrillic, Greek, Vietnamese, Math, or Symbols).
+            subset: 'latin',
             styles: ['normal', 'italic'],
           },
         ],
