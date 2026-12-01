@@ -6,6 +6,24 @@ events {
 
 http {
     include mime.types;
+
+    # Configure Nginx to compress the response when the request includes the `Accept-Encoding: gzip` header.
+    # Note: We don't bother having it compress PNG, JPEG, etc. files since those are already compressed.
+    # Docs: https://docs.nginx.com/nginx/admin-guide/web-server/compression/
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_types
+        text/plain
+        text/css
+        text/javascript
+        application/javascript
+        application/json
+        application/xml
+        image/svg+xml;
+
     server {
         listen 80;
         index index.html;
@@ -22,6 +40,23 @@ http {
             default_type application/json;
             add_header Cache-Control no-store;
             return 200 '{"web_server": true}';
+        }
+
+        # Tell clients (and other computers along the way, such as CDNs) that it is safe to cache
+        # files located under `/assets/`.
+        #
+        # Note: As a reminder, the files in the `/assets/` directory have hashes in their names,
+        #       and those hashes (and, therefore, the files' names) get regenerated whenever we
+        #       build the app. This is an example of the so-called "cache busting" pattern. I set
+        #       the max lifetime to "only" 3600 seconds (i.e. 1 hour) for now, while we gain
+        #       confidence in this approach.
+        #
+        # Docs: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#caching_static_assets_with_cache_busting
+        #
+        location /assets/ {
+            add_header Cache-Control "public, max-age=3600, immutable";
+            # If the path in the request doesn't point to a file, return an HTTP 404 response.
+            try_files ${DOLLAR}uri =404;
         }
 
         location / {
