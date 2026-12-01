@@ -48,7 +48,7 @@ http {
         # Note: As a reminder, the files in the `/assets/` directory have hashes in their names,
         #       and those hashes (and, therefore, the files' names) get regenerated whenever we
         #       build the app. This is an example of the so-called "cache busting" pattern. I set
-        #       the max lifetime to "only" 3600 seconds (i.e. 1 day) for now, while we gain
+        #       the max lifetime to "only" 3600 seconds (i.e. 1 hour) for now, while we gain
         #       confidence in this approach.
         #
         # Docs: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#caching_static_assets_with_cache_busting
