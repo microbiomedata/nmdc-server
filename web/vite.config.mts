@@ -26,6 +26,34 @@ export default defineConfig({
       dts: 'src/components.d.ts',
     }),
     Fonts({
+      custom: {
+        families: [],
+        // Disable the fetching of fonts until they are actually needed by the app.
+        // 
+        // Note: This makes a _big_ impact on how many font files the web browser fetches! Without
+        //       this, web browsers would immediately download both (a) fonts in formats that the
+        //       web browser will never use, such as legacy formats, (b) font weights that the app
+        //       never uses, and (c) fonts whose purpose is to enable the use of characters outside
+        //       of the Latin subset. In practice, setting `preload: false` decreases the number of
+        //       font files fetched when visiting the home page, from 196 (4.6 MB) down to 4 (466 KB).
+        //
+        //       Fetching the fonts in group (b) could be _permanently_ prevented by setting
+        //       `weights` (within the `fontsource.families[0]` block below) to only contain the
+        //       weight the app actually uses. However, since the app may use additional weights
+        //       over time, I am opting to just have the app fetch the necessary weight file when
+        //       the user accesses a part of the app that uses it (not sooner).
+        // 
+        //       Similarly, fetching the fonts in group (c) could be _permanently_ prevented by setting
+        //       `subset: "latin"` (within the `fontsource.families[0]` block below); but I haven't
+        //       confirmed that the product owner is OK with the app being unable to render such
+        //       fonts (e.g. Cyrillic, Greek, Vietnamese, Math, Symbols) and so I'm achieving it
+        //       this way instead. This way, should part of the app require such a font, the app
+        //       will still fetch that font when the user accesses that part of the app (not sooner).
+        //
+        // Docs: https://www.npmjs.com/package/unplugin-fonts
+        //
+        preload: false,
+      },
       fontsource: {
         families: [
           {
