@@ -39,16 +39,16 @@ export default defineConfig({
         //
         //       Fetching the fonts in group (b) could be _permanently_ prevented by setting
         //       `weights` (within the `fontsource.families[0]` block below) to only contain the
-        //       weight the app actually uses. However, since the app may use additional weights
-        //       over time, I am opting to just have the app fetch the necessary weight file when
-        //       the user accesses a part of the app that uses it (not sooner).
+        //       weights the app actually uses. However, since developers may make the app use
+        //       additional weights over time (we have not discussed it), I am opting to not remove
+        //       weights from the list below; so that the app _can_ still fetch them if needed.
         // 
         //       Similarly, fetching the fonts in group (c) could be _permanently_ prevented by setting
         //       `subset: "latin"` (within the `fontsource.families[0]` block below); but I haven't
-        //       confirmed that the product owner is OK with the app being unable to render such
-        //       fonts (e.g. Cyrillic, Greek, Vietnamese, Math, Symbols) and so I'm achieving it
-        //       this way instead. This way, should part of the app require such a font, the app
-        //       will still fetch that font when the user accesses that part of the app (not sooner).
+        //       confirmed that the product owner is OK with the app being unable to render other
+        //       subsets (e.g. Cyrillic, Greek, Vietnamese, Math, Symbols) and so I'm achieving it
+        //       this way instead. This way, should part of the app require such a subset, the app
+        //       will still fetch that subset when the user accesses that part of the app.
         //
         // Docs: https://www.npmjs.com/package/unplugin-fonts
         //
