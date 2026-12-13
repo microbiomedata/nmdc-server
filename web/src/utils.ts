@@ -43,6 +43,30 @@ function base64UrlencodedToArrayBuffer(base64Urlencoded: string) {
 }
 
 /**
+ * Helper function that encodes a Unicode string into its base64-encoded counterpart.
+ * Note: `window.btoa`, as is, does not support the full Unicode character set.
+ * Docs: https://developer.mozilla.org/en-US/docs/Web/API/Window/btoa#unicode_strings
+ */
+export function base64Encode(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binaryString = '';
+  bytes.forEach((byte) => {
+    binaryString += String.fromCharCode(byte);
+  });
+  return window.btoa(binaryString);
+}
+
+/**
+ * Helper function that decodes a Unicode string from its base64-encoded counterpart.
+ * Docs: https://developer.mozilla.org/en-US/docs/Web/API/Window/btoa#unicode_strings
+ */
+export function base64Decode(base64EncodedStr: string): string {
+  const binary = window.atob(base64EncodedStr);
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+/**
  * If the query contains conditions, encode them as a protobuf message, put the result into the
  * q parameter, and remove the conditions parameter.
  */

@@ -4,6 +4,39 @@ const QUERY_STATE_KEY = 'storage.queryState';
 const REFRESH_TOKEN_KEY = 'storage.refreshToken';
 const REJECTED_SUGGESTIONS = 'storage.rejectedSuggestions';
 const PENDING_SUGGESTIONS = 'storage.pendingSuggestions';
+const APP_BANNER_DISMISSAL_KEY = 'storage.appBannerDismissal';
+
+/**
+ * A record of the user having dismissed the banner that (conditionally) appears
+ * at the top of the Data Portal UI and the Submission Portal UI.
+ */
+interface AppBannerDismissal {
+  /** Base64-encoded contents (title and body) of the banner that was dismissed */
+  contents: string;
+  /** ISO-8601 timestamp of when the banner was dismissed */
+  dismissedAt: string;
+}
+
+/**
+ * Helper function that returns an `AppBannerDismissal` object
+ * reconstructed from data in LocalStorage.
+ */
+function getAppBannerDismissal(): AppBannerDismissal | null {
+  const str = window.localStorage.getItem(APP_BANNER_DISMISSAL_KEY);
+  return str ? JSON.parse(str) : null;
+}
+
+/**
+ * Helper function that records the user's dismissal of a banner having
+ * a given combination of title and content.
+ */
+function setAppBannerDismissal(contents: string) {
+  const dismissal: AppBannerDismissal = {
+    contents,
+    dismissedAt: new Date().toISOString(),
+  };
+  window.localStorage.setItem(APP_BANNER_DISMISSAL_KEY, JSON.stringify(dismissal));
+}
 
 function getQueryState() {
   const state = window.localStorage.getItem(QUERY_STATE_KEY);
@@ -113,6 +146,8 @@ function setPendingSuggestions(sampleSetId: string, schemaClassName: string, sug
 }
 
 export {
+  getAppBannerDismissal,
+  setAppBannerDismissal,
   getQueryState,
   setQueryState,
   clearQueryState,
