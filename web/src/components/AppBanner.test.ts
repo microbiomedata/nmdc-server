@@ -1,7 +1,7 @@
 import { render } from '@/test/setup';
 import { screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test } from 'vitest';
 import AppBanner from './AppBanner.vue';
 import { stateRefs } from '@/store';
 import { getAppBannerDismissal, setAppBannerDismissal } from '@/store/localStorage';
