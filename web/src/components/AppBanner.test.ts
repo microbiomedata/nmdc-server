@@ -71,7 +71,7 @@ describe('AppBanner.vue', () => {
       dismissedAt: expect.any(String),
     });
     
-    // Confirm we can parse the timestamp parses into a valid JavaScript `Date` object.
+    // Confirm the timestamp parses into a valid JavaScript `Date` object.
     expect(new Date(dismissal!.dismissedAt).getTime()).not.toBeNaN();
   });
 
