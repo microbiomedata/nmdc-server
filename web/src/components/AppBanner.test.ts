@@ -109,6 +109,27 @@ describe('AppBanner.vue', () => {
     expect(await screen.findByText(BANNER_TITLE)).toBeInTheDocument();
     expect(screen.getByText(BANNER_MESSAGE)).toBeInTheDocument();
   });
+
+  test('Re-renders the banner when banner content changes after dismissal', async () => {
+    const user = userEvent.setup();
+    stateRefs.bannerTitle.value = BANNER_TITLE;
+    stateRefs.bannerMessage.value = BANNER_MESSAGE;
+
+    render(AppBanner);
+    await user.click(await screen.findByRole('button', { name: 'Close' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    const updatedTitle = 'Updated banner title';
+    const updatedMessage = 'Updated banner message';
+    stateRefs.bannerTitle.value = updatedTitle;
+    stateRefs.bannerMessage.value = updatedMessage;
+
+    expect(await screen.findByText(updatedTitle)).toBeInTheDocument();
+    expect(screen.getByText(updatedMessage)).toBeInTheDocument();
+  });
 });
 
 describe('getAppBannerDismissal', () => {
