@@ -24,6 +24,11 @@ if (typeof sentryDsn === "string" && sentryDsn.length > 0) {
     environment: window.__nmdc_config__?.sentryEnvironment || 'unknown',
     tracesSampleRate: window.__nmdc_config__?.sentryTracesSampleRate ?? 0.0,
     release: import.meta.env.VITE_APP_SENTRY_RELEASE_NAME || 'unknown',
+    dataCollection: {
+      // Abstain from collecting user IP addresses inferred by Sentry 🙈.
+      // Docs: https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
+      userInfo: false,
+    },
   });
 }
 
