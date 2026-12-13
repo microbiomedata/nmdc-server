@@ -1,7 +1,7 @@
 import { render } from '@/test/setup';
 import { screen, waitFor } from '@testing-library/vue';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import AppBanner from './AppBanner.vue';
 import { stateRefs } from '@/store';
 import { getAppBannerDismissal, setAppBannerDismissal } from '@/store/localStorage';
@@ -109,6 +109,21 @@ describe('AppBanner.vue', () => {
     expect(await screen.findByText(BANNER_TITLE)).toBeInTheDocument();
     expect(screen.getByText(BANNER_MESSAGE)).toBeInTheDocument();
   });
+});
+
+describe('getAppBannerDismissal', () => {
+  test('Returns null when LocalStorage contains invalid JSON', () => {
+    window.localStorage.setItem('storage.appBannerDismissal', '{');
+    expect(getAppBannerDismissal()).toBeNull();
+  });
+
+  test.each(['null', '123', '"text"', 'true', '[]', '{}', '{"contents":123}'])(
+    'Returns null when LocalStorage contains invalid dismissal object: %s',
+    (raw) => {
+      window.localStorage.setItem('storage.appBannerDismissal', raw);
+      expect(getAppBannerDismissal()).toBeNull();
+    },
+  );
 });
 
 describe('base64Encode / base64Decode', () => {

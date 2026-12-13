@@ -19,11 +19,31 @@ interface AppBannerDismissal {
 
 /**
  * Helper function that returns an `AppBannerDismissal` object
- * reconstructed from data in LocalStorage.
+ * reconstructed from data in LocalStorage, or `null` if none is
+ * stored or, for any reason, we can't retrieve it or parse it.
  */
 function getAppBannerDismissal(): AppBannerDismissal | null {
-  const str = window.localStorage.getItem(APP_BANNER_DISMISSAL_KEY);
-  return str ? JSON.parse(str) : null;
+  try {
+    const strOrNull = window.localStorage.getItem(APP_BANNER_DISMISSAL_KEY);
+    if (strOrNull === null) {
+      return null;
+    }
+
+    // Parse and validate the stored data.
+    const data: unknown = JSON.parse(strOrNull);
+    if (
+      typeof data === 'object' &&
+      typeof (data as Partial<AppBannerDismissal>).contents === 'string'
+    ) {
+      // Return the data, now that we've validated it.
+      return data as AppBannerDismissal;
+    }
+
+    return null;
+  } catch (e) {
+    console.warn("Failed to read from LocalStorage or parse it.", e);
+    return null;
+  }
 }
 
 /**
@@ -35,7 +55,11 @@ function setAppBannerDismissal(contents: string) {
     contents,
     dismissedAt: new Date().toISOString(),
   };
-  window.localStorage.setItem(APP_BANNER_DISMISSAL_KEY, JSON.stringify(dismissal));
+  try {
+    window.localStorage.setItem(APP_BANNER_DISMISSAL_KEY, JSON.stringify(dismissal));
+  } catch (e) {
+    console.warn("Failed to write to LocalStorage.", e);
+  }
 }
 
 function getQueryState() {
