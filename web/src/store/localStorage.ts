@@ -7,12 +7,19 @@ const PENDING_SUGGESTIONS = 'storage.pendingSuggestions';
 const APP_BANNER_DISMISSAL_KEY = 'storage.appBannerDismissal';
 
 /**
- * A record of the user having dismissed the banner that (conditionally) appears
- * at the top of the Data Portal UI and the Submission Portal UI.
+ * The contents of the banner that appears at the top of the Data Portal and Submission Portal UIs.
+ */
+interface AppBannerContents {
+  title: string | null;
+  message: string | null;
+}
+
+/**
+ * A record of the user having dismissed the banner.
  */
 interface AppBannerDismissal {
-  /** Base64-encoded contents (title and body) of the banner that was dismissed */
-  contents: string;
+  /** Contents of the banner that was dismissed */
+  contents: AppBannerContents;
   /** ISO-8601 timestamp of when the banner was dismissed */
   dismissedAt: string;
 }
@@ -31,12 +38,16 @@ function getAppBannerDismissal(): AppBannerDismissal | null {
 
     // Parse and validate the stored data.
     const data: unknown = JSON.parse(strOrNull);
-    if (
-      typeof data === 'object' &&
-      typeof (data as Partial<AppBannerDismissal>).contents === 'string'
-    ) {
-      // Return the data, now that we've validated it.
-      return data as AppBannerDismissal;
+    if (typeof data === 'object' && data !== null) {
+      const contents = (data as Partial<AppBannerDismissal>).contents;
+      if (
+        (typeof contents === 'object' && contents !== null) &&
+        (typeof contents.title === 'string' || contents.title === null) &&
+        (typeof contents.message === 'string' || contents.message === null)
+      ) {
+        // Return the data, now that we've validated it.
+        return data as AppBannerDismissal;
+      }
     }
 
     return null;
@@ -48,9 +59,9 @@ function getAppBannerDismissal(): AppBannerDismissal | null {
 
 /**
  * Helper function that records the user's dismissal of a banner having
- * a given combination of title and content.
+ * a given combination of title and message.
  */
-function setAppBannerDismissal(contents: string) {
+function setAppBannerDismissal(contents: AppBannerContents) {
   const dismissal: AppBannerDismissal = {
     contents,
     dismissedAt: new Date().toISOString(),
