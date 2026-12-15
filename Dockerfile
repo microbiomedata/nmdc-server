@@ -1,13 +1,23 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
 LABEL org.opencontainers.image.source=https://github.com/microbiomedata/nmdc-server
 
 RUN apt clean
 RUN apt-get upgrade
 RUN apt-get update
-# Keep the postgres-client version in sync with:
+
+# Keep the postgres-client-* version below in sync with:
 #   - .github/workflows/server.yml
 #   - docker-compose.yml
-RUN apt-get install -y postgresql-client-15 git libpq-dev libc6-dev gcc
+#
+# Note: We updated the base OS of this image from "bookworm" (Debian 12) to "trixie" (Debian 13)
+#       in December, 2026. In "trixie", `apt-get install` doesn't find `postgresql-client-15` by
+#       default; so we install `postgresql-common` and run one of the scripts it comes with, in
+#       order to enable `apt-get install` to find `postgresql-client-15`.
+#
+RUN apt-get install -y ca-certificates curl postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y postgresql-client-15 git libpq-dev libc6-dev gcc \
+    && rm -rf /var/lib/apt/lists/*
 
 # Install uv
 COPY --from=ghcr.io/astral-sh/uv:0.11.15 /uv /uvx /bin/
