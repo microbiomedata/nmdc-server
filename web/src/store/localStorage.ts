@@ -4,6 +4,74 @@ const QUERY_STATE_KEY = 'storage.queryState';
 const REFRESH_TOKEN_KEY = 'storage.refreshToken';
 const REJECTED_SUGGESTIONS = 'storage.rejectedSuggestions';
 const PENDING_SUGGESTIONS = 'storage.pendingSuggestions';
+const APP_BANNER_DISMISSAL_KEY = 'storage.appBannerDismissal';
+
+/**
+ * The contents of the banner that appears at the top of the Data Portal and Submission Portal UIs.
+ */
+interface AppBannerContents {
+  title: string | null;
+  message: string | null;
+}
+
+/**
+ * A record of the user having dismissed the banner.
+ */
+interface AppBannerDismissal {
+  /** Contents of the banner that was dismissed */
+  contents: AppBannerContents;
+  /** ISO-8601 timestamp of when the banner was dismissed */
+  dismissedAt: string;
+}
+
+/**
+ * Helper function that returns an `AppBannerDismissal` object
+ * reconstructed from data in LocalStorage, or `null` if none is
+ * stored or, for any reason, we can't retrieve it or parse it.
+ */
+function getAppBannerDismissal(): AppBannerDismissal | null {
+  try {
+    const strOrNull = window.localStorage.getItem(APP_BANNER_DISMISSAL_KEY);
+    if (strOrNull === null) {
+      return null;
+    }
+
+    // Parse and validate the stored data.
+    const data: unknown = JSON.parse(strOrNull);
+    if (typeof data === 'object' && data !== null) {
+      const contents = (data as Partial<AppBannerDismissal>).contents;
+      if (
+        (typeof contents === 'object' && contents !== null) &&
+        (typeof contents.title === 'string' || contents.title === null) &&
+        (typeof contents.message === 'string' || contents.message === null)
+      ) {
+        // Return the data, now that we've validated it.
+        return data as AppBannerDismissal;
+      }
+    }
+
+    return null;
+  } catch (e) {
+    console.warn("Failed to read from LocalStorage or parse it.", e);
+    return null;
+  }
+}
+
+/**
+ * Helper function that records the user's dismissal of a banner having
+ * a given combination of title and message.
+ */
+function setAppBannerDismissal(contents: AppBannerContents) {
+  const dismissal: AppBannerDismissal = {
+    contents,
+    dismissedAt: new Date().toISOString(),
+  };
+  try {
+    window.localStorage.setItem(APP_BANNER_DISMISSAL_KEY, JSON.stringify(dismissal));
+  } catch (e) {
+    console.warn("Failed to write to LocalStorage.", e);
+  }
+}
 
 function getQueryState() {
   const state = window.localStorage.getItem(QUERY_STATE_KEY);
@@ -113,6 +181,8 @@ function setPendingSuggestions(sampleSetId: string, schemaClassName: string, sug
 }
 
 export {
+  getAppBannerDismissal,
+  setAppBannerDismissal,
   getQueryState,
   setQueryState,
   clearQueryState,
