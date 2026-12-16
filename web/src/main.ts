@@ -24,6 +24,18 @@ if (typeof sentryDsn === "string" && sentryDsn.length > 0) {
     environment: window.__nmdc_config__?.sentryEnvironment || 'unknown',
     tracesSampleRate: window.__nmdc_config__?.sentryTracesSampleRate ?? 0.0,
     release: import.meta.env.VITE_APP_SENTRY_RELEASE_NAME || 'unknown',
+    // Note: When we updated Sentry from v10 to v11, we opted to preserve most of the data
+    //       collection behavior that was in effect with v10. That required explicitly specifying
+    //       these parameters, which prevent Sentry from collecting certain types of information.
+    //       Docs: https://docs.sentry.io/platforms/javascript/migration/v10-to-v11/interactive/
+    //
+    // Docs: https://docs.sentry.io/platforms/javascript/configuration/options/#dataCollection
+    //
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+    },
   });
 }
 

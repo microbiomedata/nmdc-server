@@ -912,11 +912,11 @@ wheels = [
 
 [[package]]
 name = "filelock"
-version = "4.2.1"
+version = "4.3.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/d5/98/771d8ca889f220d7d7e352addf500666368f0fd081c6080a83767580c6e4/filelock-4.2.1.tar.gz", hash = "sha256:c4c937ccac2a813cee448e662a56366cfb374c0f8702e75f295c412cc1c5d5a3", size = 650997, upload-time = "2026-10-17T16:48:14.435Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6c/bf/a895b0b8e83d0a64d134f658e393e83998abfc22bbb8b58181ce55268706/filelock-4.3.0.tar.gz", hash = "sha256:143407310acf479e82d88068e3b9a6486f45fb410c0ed8729fe7359eaabeb6f1", size = 742199, upload-time = "2026-11-22T02:15:03.187Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/28/00/db89d339bc4ecdc8087fa7b8607ba22ffc27bf96286f340c9620bea428b3/filelock-4.2.1-py3-none-any.whl", hash = "sha256:7be2662e9e826b9bba28afc0f843a123280d799a2ea44bb5d35ccec67905ae44", size = 162455, upload-time = "2026-10-17T16:48:12.937Z" },
+    { url = "https://files.pythonhosted.org/packages/68/66/870b527908a06c7ec0e91239bd2c4d0bb22921efd4f915428b4e47d461a6/filelock-4.3.0-py3-none-any.whl", hash = "sha256:f933f39f7e01249a4a49b9abab30edc6d4b874624c3de5dd0b0d137aa8adb979", size = 244553, upload-time = "2026-11-22T02:15:01.667Z" },
 ]
 
 [[package]]
@@ -2294,7 +2294,7 @@ wheels = [
 
 [[package]]
 name = "nmdc-schema"
-version = "11.26.0"
+version = "11.27.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2312,9 +2312,9 @@ dependencies = [
     { name = "requests" },
     { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c9/dc/745888920928c5fdfce096e0377318975f07d09364563e9ffee3ef83caf1/nmdc_schema-11.26.0.tar.gz", hash = "sha256:016e1a2e8068449f1a3b7c398206ad7e535f718ce32709987ecbe8a3177b31d1", size = 914079, upload-time = "2026-11-11T04:13:24.364Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/3c/0f14e20c71382c03ecff2846c5c2027f5b80c50fbecae7cb7ec286991887/nmdc_schema-11.27.0.tar.gz", hash = "sha256:bcd2cb786fd437c37aa58a7e7ba2b88447c73fe50510dee69d8a7ae7925817a9", size = 914119, upload-time = "2026-12-10T06:05:42.506Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/14/8e/7fc262f94f14d8fe59988525cb485c5990d67c5c28117e8fb33a720357e8/nmdc_schema-11.26.0-py3-none-any.whl", hash = "sha256:e0b3fcd9b56d097ec2a39a681696fd0e17066c392ba29bf0f17c4236d38cb1b7", size = 1008056, upload-time = "2026-11-11T04:13:22.356Z" },
+    { url = "https://files.pythonhosted.org/packages/9f/82/6b068fb0ed46b28f63fce57d6a928bf8e9846e5d6e106aeb8961d37cb35d/nmdc_schema-11.27.0-py3-none-any.whl", hash = "sha256:09af2adb80688aa149263eb42f9b17840c7a18929feacede28e418449f98296b", size = 1008515, upload-time = "2026-12-10T06:05:40.739Z" },
 ]
 
 [[package]]
@@ -2389,8 +2389,8 @@ requires-dist = [
     { name = "linkml-runtime" },
     { name = "nmdc-geoloc-tools" },
     { name = "nmdc-metadata-suggestor-ai-tool", specifier = "==1.4.1" },
-    { name = "nmdc-schema", specifier = "==11.26.0" },
-    { name = "nmdc-submission-schema", specifier = "==11.26.0" },
+    { name = "nmdc-schema", specifier = "==11.27.0" },
+    { name = "nmdc-submission-schema", specifier = "==11.27.0" },
     { name = "pint" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -2431,15 +2431,15 @@ lint = [
 
 [[package]]
 name = "nmdc-submission-schema"
-version = "11.26.0"
+version = "11.27.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "linkml-runtime" },
     { name = "rdflib" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/42/1a/27aed9a7b050db139e3e6922cfc92b5eb7f0831e383d8b70475b1300b0b3/nmdc_submission_schema-11.26.0.tar.gz", hash = "sha256:14468252c2eb8e8fecc216829052a998d79bf6b92eb19d0fef063545aa88c28e", size = 778284, upload-time = "2026-11-14T22:41:32.351Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/84/a5/022dfa908b517fb11503e301a071990b32bafa0d79f83134cb4cf42e63d9/nmdc_submission_schema-11.27.0.tar.gz", hash = "sha256:bdd1ce2cbd638db211d7eeda1db07b85e902b07d073a82fc501a28b448c7aaf6", size = 776997, upload-time = "2026-12-10T16:31:22.397Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/5c/33cb070bd9a5211fd67b4241e0d7ed9eb3a4cd009c4b0cc0f33f8c91a700/nmdc_submission_schema-11.26.0-py3-none-any.whl", hash = "sha256:50e92f132ae9b925b751a56e5ae43af760175bd2a840d6f05b64d9db662ae738", size = 795079, upload-time = "2026-11-14T22:41:30.692Z" },
+    { url = "https://files.pythonhosted.org/packages/c6/87/f41d13d2aa5adf8ff3ef6b442844193017403357ba17a710493cccd2ab1c/nmdc_submission_schema-11.27.0-py3-none-any.whl", hash = "sha256:bac1d3e7ee58aa288d9414a8b1a4561b376eb0569076a1635593975eb1d72807", size = 794006, upload-time = "2026-12-10T16:31:20.833Z" },
 ]
 
 [[package]]
