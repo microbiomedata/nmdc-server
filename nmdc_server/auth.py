@@ -289,7 +289,7 @@ async def orcid_authorize(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/token", response_model=TokenResponse, include_in_schema=False)
-async def token(
+def token(
     body: TokenRequest,
     db: Session = Depends(get_db),
 ):
@@ -355,7 +355,7 @@ async def oidc_login(body: OidcLoginRequestBody, db: Session = Depends(get_db)):
     response_model=TokenResponse,
     response_model_exclude_none=True,
 )
-async def refresh(body: RefreshRequestBody, db: Session = Depends(get_db)):
+def refresh(body: RefreshRequestBody, db: Session = Depends(get_db)):
     """Exchange a refresh token for a new access token.
 
     When a user's access token expires, they can submit a refresh token to this route to receive a
@@ -372,7 +372,7 @@ async def refresh(body: RefreshRequestBody, db: Session = Depends(get_db)):
 
 
 @router.post("/logout", include_in_schema=False)
-async def logout(token: str = Depends(get_current_user_token), db: Session = Depends(get_db)):
+def logout(token: str = Depends(get_current_user_token), db: Session = Depends(get_db)):
     """Log out the current user by invalidating their access token."""
     crud.add_invalidated_token(db, token)
     return {"details": "Logged out successfully"}
