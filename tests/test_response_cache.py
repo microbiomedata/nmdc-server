@@ -4,6 +4,7 @@ Most of these tests use a small stand-in app that counts its calls, rather than 
 they can tell whether each response came from the handler or from the cache.
 """
 
+import json
 from collections import Counter
 from typing import Any, Callable, Dict, List, Optional
 
@@ -193,6 +194,18 @@ def test_json_content_type_with_parameters_is_cached():
     assert calls["study/search"] == 1
 
 
+def test_oversized_request_is_not_cached_and_reaches_handler_intact():
+    # Unfiltered landing-page requests are tiny. A larger one (here, padded with a field the API
+    # ignores) must not be cached, or junk requests could fill the cache with huge keys.
+    client, calls = make_client(max_request_bytes=64)
+    body = json.dumps({"conditions": [], "padding": "x" * 100})
+    headers = {"content-type": "application/json"}
+    r1 = client.post("/api/study/search", content=body, headers=headers)
+    r2 = client.post("/api/study/search", content=body, headers=headers)
+    assert calls["study/search"] == 2
+    assert r1.json()["body"] == r2.json()["body"] == body
+
+
 def test_route_not_on_allowlist_is_not_cached():
     client, calls = make_client()
     client.post("/api/biosample/search", json=UNFILTERED)
@@ -249,7 +262,7 @@ def test_non_json_response_is_not_cached():
 
 
 def test_oversized_response_is_not_cached():
-    client, calls = make_client(max_body_bytes=10)
+    client, calls = make_client(max_response_bytes=10)
     client.post("/api/study/search", json=UNFILTERED)
     client.post("/api/study/search", json=UNFILTERED)
     assert calls["study/search"] == 2
@@ -385,6 +398,59 @@ async def test_chunked_request_body_is_buffered_and_replayed():
         await middleware(http_scope(), make_receive(b'{"conditi', b'ons": []}'), make_send(sent))
         assert sent[-1]["body"] == b"{}"
     assert seen == [b'{"conditions": []}']
+
+
+@pytest.mark.anyio
+async def test_oversized_request_body_is_streamed_to_the_app_not_buffered():
+    chunks = [b'{"conditions": [], "padding": "', b"x" * 100, b'"}']
+    receive = make_receive(*chunks)
+    reads = 0
+
+    async def counting_receive() -> Dict[str, Any]:
+        nonlocal reads
+        reads += 1
+        return await receive()
+
+    reads_before_app: List[int] = []
+    seen: List[bytes] = []
+
+    async def inner(scope, receive, send):
+        reads_before_app.append(reads)
+        seen.append(await read_body(receive))
+        await send(JSON_START)
+        await send({"type": "http.response.body", "body": b"{}"})
+
+    # The first chunk (31 bytes) is already over the limit, so the middleware should stop reading
+    # there and leave the rest of the body for the app to read from the client.
+    middleware = LandingPageCacheMiddleware(inner, max_request_bytes=20)
+    await middleware(http_scope(), counting_receive, make_send([]))
+    assert reads_before_app == [1]
+    assert seen == [b"".join(chunks)]
+
+
+@pytest.mark.anyio
+async def test_client_disconnect_while_sending_body_reaches_the_app():
+    messages: List[Dict[str, Any]] = [
+        {"type": "http.request", "body": b'{"conditi', "more_body": True},
+        {"type": "http.disconnect"},
+    ]
+    remaining = list(messages)
+
+    async def receive() -> Dict[str, Any]:
+        return remaining.pop(0)
+
+    seen: List[Dict[str, Any]] = []
+
+    async def inner(scope, receive, send):
+        while True:
+            seen.append(await receive())
+            if seen[-1]["type"] == "http.disconnect":
+                return
+
+    # The app sees exactly what it would have seen without the middleware: the part of the body
+    # that arrived, then the disconnect.
+    await LandingPageCacheMiddleware(inner)(http_scope(), receive, make_send([]))
+    assert seen == messages
 
 
 @pytest.mark.anyio

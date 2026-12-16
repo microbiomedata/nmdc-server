@@ -105,44 +105,47 @@ def _sets_cookie(headers: List[Tuple[bytes, bytes]]) -> bool:
     return any(name.lower() == b"set-cookie" for name, _ in headers)
 
 
-def _replay(first: Message, receive: Receive) -> Receive:
+def _replay(messages: List[Message], receive: Receive) -> Receive:
     """Build a substitute for the server's `receive` function, to hand to the app.
 
     An ASGI app reads the request by calling `receive()`, and each message it returns is gone
-    once read. This middleware reads the request body itself (the cache key depends on it), so
-    without a substitute the app would find the body already used up. The function returned here
-    gives the app `first` (a message this middleware already read) on its first call, and passes
-    every later call through to the server's real `receive`. That way the app still hears about
-    anything that happens afterwards, such as an `http.disconnect` when the client goes away.
+    once read. This middleware reads the start of the request body itself (the cache key depends
+    on it), so without a substitute the app would find those messages already used up. The
+    function returned here gives the app `messages` (the ones this middleware already read), in
+    order, and then passes every later call through to the server's real `receive`. So the app
+    sees exactly the messages it would have seen without this middleware: the rest of a body this
+    middleware stopped reading, or an `http.disconnect` if the client goes away.
     """
-    delivered = False
+    pending = list(messages)
 
     async def replay() -> Message:
-        nonlocal delivered
-        if not delivered:
-            delivered = True
-            return first
+        if pending:
+            return pending.pop(0)
         return await receive()
 
     return replay
 
 
-async def _read_body(receive: Receive) -> Tuple[bytes, Optional[Message]]:
-    """Read the whole request body from `receive`.
+async def _read_request(receive: Receive, max_bytes: int) -> Tuple[List[Message], bool]:
+    """Read the request body from `receive`, but no more than `max_bytes` of it.
 
     The body arrives as one or more `http.request` messages; the last has `more_body` false.
-    Returns `(body, None)` once the body is complete. If a different message arrives first (in
-    practice `http.disconnect`, because the client went away), stops early and returns
-    `(partial body, that message)`.
+    Returns the messages read, and whether they hold the whole body. Reading stops early, with
+    `False`, once the body passes `max_bytes`, or if a different message arrives (in practice
+    `http.disconnect`, because the client went away).
     """
-    chunks: List[bytes] = []
+    messages: List[Message] = []
+    size = 0
     while True:
         message = await receive()
+        messages.append(message)
         if message["type"] != "http.request":
-            return b"".join(chunks), message
-        chunks.append(message.get("body", b""))
+            return messages, False
+        size += len(message.get("body", b""))
+        if size > max_bytes:
+            return messages, False
         if not message.get("more_body", False):
-            return b"".join(chunks), None
+            return messages, True
 
 
 async def _send_cached(cached: CachedResponse, send: Send) -> None:
@@ -155,16 +158,25 @@ async def _send_cached(cached: CachedResponse, send: Send) -> None:
 class LandingPageCacheMiddleware:
     """Pure ASGI middleware that caches unfiltered landing-page responses in memory.
 
-    Entries are evicted least-recently-used once there are more than `max_entries`. Responses
-    larger than `max_body_bytes` are not stored.
+    Entries are evicted least-recently-used once there are more than `max_entries`.
+
+    Requests with a body over `max_request_bytes` go to the app without being read in full or
+    cached. An unfiltered landing-page request is about 100 bytes, so this costs nothing useful,
+    and it keeps both the request bodies this middleware holds and the cache keys small.
+    Responses over `max_response_bytes` are not stored.
     """
 
     def __init__(
-        self, app: ASGIApp, max_entries: int = 64, max_body_bytes: int = 5_000_000
+        self,
+        app: ASGIApp,
+        max_entries: int = 64,
+        max_request_bytes: int = 16_384,
+        max_response_bytes: int = 5_000_000,
     ) -> None:
         self.app = app
         self.max_entries = max_entries
-        self.max_body_bytes = max_body_bytes
+        self.max_request_bytes = max_request_bytes
+        self.max_response_bytes = max_response_bytes
         self._entries: OrderedDict[CacheKey, CachedResponse] = OrderedDict()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
@@ -172,19 +184,21 @@ class LandingPageCacheMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # The cache key depends on the request body, so read the whole body here, before the
-        # app runs. Reading it uses it up (see `_replay`), so from here on the app is called with
-        # `replay` instead of `receive`: its first read returns the body we just read, as one
-        # complete message, and later reads go to the real `receive`.
-        body, disconnect = await _read_body(receive)
-        if disconnect is not None:
-            # The client disconnected partway through sending the body. The request can't be
-            # answered or cached, but the app still gets to see the disconnect, as it would
-            # without this middleware (Starlette raises `ClientDisconnect` when it reads it).
-            await self.app(scope, _replay(disconnect, receive), send)
+        # The cache key depends on the request body, so read the body here, before the app runs,
+        # but no more than `max_request_bytes` of it. Reading uses the messages up (see
+        # `_replay`), so from here on the app is called with `replay` instead of `receive`: it
+        # hands the app the messages read here, then passes later reads to the real `receive`.
+        messages, complete = await _read_request(receive, self.max_request_bytes)
+        replay = _replay(messages, receive)
+        if not complete:
+            # Either the body is bigger than any unfiltered landing-page request, or the client
+            # disconnected partway through sending it. Neither can be cached. Run the app as
+            # usual: it reads what arrived so far from `replay`, then the rest of the body (or the
+            # disconnect, which Starlette turns into `ClientDisconnect`) from the real `receive`.
+            await self.app(scope, replay, send)
             return
-        replay = _replay({"type": "http.request", "body": body, "more_body": False}, receive)
 
+        body = b"".join(message.get("body", b"") for message in messages)
         key = cache_key(scope["method"], scope["path"], scope["query_string"], body)
         if key is None:
             # Not cacheable (for example, it has filters or a nonzero offset). Run the app as
@@ -223,7 +237,7 @@ class LandingPageCacheMiddleware:
                 chunk = message.get("body", b"")
                 body_size += len(chunk)
                 # Stop collecting once the response is too big to store.
-                if body_size <= self.max_body_bytes:
+                if body_size <= self.max_response_bytes:
                     body_chunks.append(chunk)
                 complete = not message.get("more_body", False)
             await send(message)
@@ -234,7 +248,7 @@ class LandingPageCacheMiddleware:
         if (
             complete
             and status == 200
-            and body_size <= self.max_body_bytes
+            and body_size <= self.max_response_bytes
             and _is_json(headers)
             and not _sets_cookie(headers)
         ):
