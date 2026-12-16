@@ -125,7 +125,10 @@ def test_landing_page_cache_sees_responses_before_session_middleware(app):
 def test_landing_page_cache_can_be_disabled(db, monkeypatch):
     monkeypatch.setattr(settings, "landing_page_cache_enabled", False)
     app = create_app(env=os.environ.copy())
-    assert LandingPageCacheMiddleware not in [m.cls for m in app.user_middleware]
+    # Starlette types `m.cls` as a middleware-factory protocol, which mypy won't compare
+    # with a concrete class, so widen the list to `object`.
+    classes: list[object] = [m.cls for m in app.user_middleware]
+    assert LandingPageCacheMiddleware not in classes
 
 
 def test_api_summary_is_cached_within_an_app(db, client: TestClient):

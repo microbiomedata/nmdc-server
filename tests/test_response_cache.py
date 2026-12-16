@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 
 from nmdc_server.response_cache import LandingPageCacheMiddleware, cache_key
 
-UNFILTERED = {"conditions": []}
+UNFILTERED: Dict[str, Any] = {"conditions": []}
 FILTERED = {"conditions": [{"table": "study", "field": "id", "op": "==", "value": "x"}]}
 
 
@@ -87,7 +87,7 @@ def test_get_summary_is_cached():
 
 def test_empty_data_object_filter_is_cached():
     client, calls = make_client()
-    body = {"conditions": [], "data_object_filter": []}
+    body: Dict[str, Any] = {"conditions": [], "data_object_filter": []}
     client.post("/api/bulk_download/summary", json=body)
     client.post("/api/bulk_download/summary", json=body)
     assert calls["bulk_download/summary"] == 1
