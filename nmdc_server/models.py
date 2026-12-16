@@ -554,7 +554,7 @@ class Biosample(Base, AnnotatedModel):
     latitude = Column(Float, nullable=True)
     longitude = Column(Float, nullable=True)
 
-    study_id = Column(String, ForeignKey("study.id"), nullable=False)
+    study_id = Column(String, ForeignKey("study.id"), nullable=False, index=True)
     multiomics = Column(Integer, nullable=False, default=0)
     badges = Column(JSONB, nullable=False, default=list, server_default="[]")
     emsl_biosample_identifiers = Column(JSONB, nullable=True)
@@ -891,7 +891,12 @@ class MAG(Base):
     __tablename__ = "mag"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid4)
-    mags_analysis_id = Column(String, ForeignKey("mags_analysis.id"), nullable=False)
+    mags_analysis_id = Column(
+        String,
+        ForeignKey("mags_analysis.id"),
+        nullable=False,
+        index=True,
+    )
     bin_name = Column(String, nullable=True)
     number_of_contig = Column(BigInteger, nullable=True)
     completeness = Column(Float, nullable=True)
@@ -980,7 +985,7 @@ class OmicsProcessing(Base, AnnotatedModel):
         back_populates="omics_processing",
         cascade_backrefs=False,
     )
-    study_id = Column(String, ForeignKey("study.id"), nullable=True)
+    study_id = Column(String, ForeignKey("study.id"), nullable=True, index=True)
     study = relationship("Study", backref=backref("omics_processing", cascade_backrefs=False))
 
     outputs = output_relationship(omics_processing_output_association)
@@ -1108,7 +1113,12 @@ class DataObject(Base):
     # denormalized relationship representing the source omics_processing
     # TODO: investigate whether or not these can be removed completely in
     # favor of the association table omics_processing_output_association
-    omics_processing_id = Column(String, ForeignKey("omics_processing.id"), nullable=True)
+    omics_processing_id = Column(
+        String,
+        ForeignKey("omics_processing.id"),
+        nullable=True,
+        index=True,
+    )
     omics_processing = relationship(OmicsProcessing)
 
     # Note that we're telling mypy to ignore this weird typing.
