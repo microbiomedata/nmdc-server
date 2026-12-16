@@ -19,3 +19,6 @@ static
 # **DO NOT** add additional exclusions here unless they have already been discussed and approved by the team.
 auth/*
 !auth/README.md
+
+*.dump
+docker-compose.override.yml
