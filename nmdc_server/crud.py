@@ -934,7 +934,11 @@ def replace_nersc_data_url_prefix(url: str, replacement_url_prefix: str) -> str:
 
 def get_zip_download(db: Session, id: UUID) -> Dict[str, Any]:
     """Return a zip file descriptor compatible with zipstreamer."""
-    bulk_download = db.get(models.BulkDownload, id)  # type: ignore
+    # Lock the row until the commit below, so that concurrent requests can't both pass the
+    # `expired` check and use this one-time download.
+    bulk_download = db.get(  # type: ignore[attr-defined]
+        models.BulkDownload, id, with_for_update=True, populate_existing=True
+    )
     if bulk_download is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Bulk download not found")
     if bulk_download.expired:
@@ -1035,8 +1039,14 @@ def create_authorization_code(
 
 
 def get_authorization_code(db: Session, code: str) -> Optional[models.AuthorizationCode]:
-    """Get an authorization code by code."""
-    return db.get(models.AuthorizationCode, code)  # type: ignore
+    """Get an authorization code by code.
+
+    The row stays locked until the caller's transaction ends, so that concurrent requests
+    can't both exchange the same single-use code.
+    """
+    return db.get(  # type: ignore[attr-defined]
+        models.AuthorizationCode, code, with_for_update=True, populate_existing=True
+    )
 
 
 def update_submission_lock(db: Session, submission_id: str):
@@ -1058,8 +1068,15 @@ def try_get_submission_lock(db: Session, submission_id: str, user_id: str) -> bo
     lock owner.
     """
 
-    # Ensure the requested records exist
-    submission_record = db.get(models.SubmissionMetadata, submission_id)  # type: ignore
+    # Ensure the requested records exist.
+    #
+    # Lock the submission row until this transaction ends, so that concurrent requests can't
+    # both see the lock as free and both take it. `populate_existing` re-reads the row after the
+    # lock is acquired, rather than reusing a copy loaded earlier in this request. Note: it also
+    # discards any unsaved changes to the submission, so callers must not modify it before this.
+    submission_record = db.get(  # type: ignore[attr-defined]
+        models.SubmissionMetadata, submission_id, with_for_update=True, populate_existing=True
+    )
     if not submission_record:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Submission not found")
     user_record: Optional[models.User] = db.get(models.User, user_id)  # type: ignore

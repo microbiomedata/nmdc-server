@@ -106,7 +106,7 @@ async def get_version() -> schemas.VersionInfo:
 
 # get the current user information
 @router.get("/me", tags=["user"], name="Return the current user name")
-async def me(user: User = Depends(get_current_user)):
+def me(user: User = Depends(get_current_user)):
     return user
 
 
@@ -423,7 +423,7 @@ class _StreamingBuffer(RawIOBase):
     Explorer) understand data descriptors.
 
     The `drain()` method returns and clears all bytes written since the last call,
-    allowing an async generator to yield those bytes to the HTTP client without
+    allowing a generator to yield those bytes to the HTTP client without
     ever holding the full archive in memory.
     """
 
@@ -445,7 +445,7 @@ class _StreamingBuffer(RawIOBase):
     def writable(self) -> bool:
         return True
 
-    # drain interface for the async generator
+    # drain interface for the generator
     def drain(self) -> bytes:
         """Return and clear all bytes accumulated since the last drain."""
         data = bytes(self._buf)
@@ -454,7 +454,7 @@ class _StreamingBuffer(RawIOBase):
 
 
 @router.post("/download_metadata", tags=["bulk_download"])
-async def download_metadata(q: query.MultiSearchQuery, db: Session = Depends(get_db)):
+def download_metadata(q: query.MultiSearchQuery, db: Session = Depends(get_db)):
     """
     Download multiple metadata lists as a zip file given a list of requested
     document types.
@@ -491,7 +491,9 @@ async def download_metadata(q: query.MultiSearchQuery, db: Session = Depends(get
             detail="No endpoints specified for metadata download.",
         )
 
-    async def generate_zip():
+    # This is a plain (synchronous) generator on purpose: Starlette iterates it in a
+    # worker thread, so its blocking database calls don't stall the event loop.
+    def generate_zip():
         biosample_ids = crud.get_biosample_ids(db, q.conditions)
         buf = _StreamingBuffer()
 
@@ -840,7 +842,7 @@ def get_data_object(data_object_id: str, db: Session = Depends(get_db)):
     tags=["data_object"],
     responses=login_required_responses,
 )
-async def download_data_object(
+def download_data_object(
     data_object_id: str,
     user_agent: Optional[str] = Header(None),
     x_forwarded_for: Optional[str] = Header(None),
@@ -929,7 +931,7 @@ def get_pi_image(principal_investigator_id: UUID, db: Session = Depends(get_db))
     responses=login_required_responses,
     status_code=201,
 )
-async def create_bulk_download(
+def create_bulk_download(
     user_agent: Optional[str] = Header(None),
     x_forwarded_for: Optional[str] = Header(None),
     query: query.BiosampleQuerySchema = query.BiosampleQuerySchema(),
@@ -1113,7 +1115,7 @@ def get_bulk_download_rocrate(
     "/bulk_download/{bulk_download_id}",
     tags=["download"],
 )
-async def download_zip_file(
+def download_zip_file(
     bulk_download_id: UUID,
     db: Session = Depends(get_db),
 ):
@@ -1470,7 +1472,7 @@ def get_paginated_submission_list(
     responses=login_required_responses,
     response_model=query.Paginated[schemas_submission.SubmissionMetadataSchema],
 )
-async def list_submissions(submissions=Depends(get_paginated_submission_list)):
+def list_submissions(submissions=Depends(get_paginated_submission_list)):
     """Return a paginated list of submissions in full detail."""
     return submissions
 
@@ -1481,7 +1483,7 @@ async def list_submissions(submissions=Depends(get_paginated_submission_list)):
     responses=login_required_responses,
     response_model=query.Paginated[schemas_submission.SubmissionMetadataSchemaSlim],
 )
-async def list_submissions_slim(submissions=Depends(get_paginated_submission_list)):
+def list_submissions_slim(submissions=Depends(get_paginated_submission_list)):
     """Return a paginated list of submissions in slim format."""
     return submissions
 
@@ -1568,7 +1570,7 @@ def can_save_submission(role: models.SubmissionRole, data: dict, status: str):
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def update_submission(
+def update_submission(
     id: str,
     body: schemas_submission.SubmissionMetadataSchemaPatch,
     db: Session = Depends(get_db),
@@ -1614,7 +1616,7 @@ async def get_transitions():
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def add_submission_role(
+def add_submission_role(
     id: str,
     body: schemas_submission.SubmissionMetadataRoleAdd,
     db: Session = Depends(get_db),
@@ -1645,7 +1647,7 @@ async def add_submission_role(
     responses=login_required_responses,
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def remove_submission_role(
+def remove_submission_role(
     id: str,
     orcid: str,
     db: Session = Depends(get_db),
@@ -1669,7 +1671,7 @@ async def remove_submission_role(
     tags=["metadata_submission"],
     responses=login_required_responses,
 )
-async def delete_submission(
+def delete_submission(
     id: str,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1696,7 +1698,7 @@ async def delete_submission(
 
 
 @router.put("/metadata_submission/{id}/lock")
-async def lock_submission(
+def lock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
@@ -1726,7 +1728,7 @@ async def lock_submission(
 
 
 @router.put("/metadata_submission/{id}/unlock")
-async def unlock_submission(
+def unlock_submission(
     response: Response,
     id: str,
     db: Session = Depends(get_db),
@@ -1761,7 +1763,7 @@ async def unlock_submission(
     response_model=schemas_submission.SubmissionMetadataSchema,
     status_code=201,
 )
-async def submit_metadata(
+def submit_metadata(
     body: schemas_submission.SubmissionMetadataSchemaCreate,
     db: Session = Depends(get_db),
     user: models.User = Depends(get_current_user),
@@ -1846,7 +1848,7 @@ def generate_signed_upload_url(
     "/metadata_submission/{submission_id}/finalize",
     response_model=schemas.SubmissionFinalizeResponse,
 )
-async def finalize_submission(
+def finalize_submission(
     submission_id: str,
     body: schemas.SubmissionFinalizeRequest,
     user: models.User = Depends(get_current_user),
@@ -1907,7 +1909,7 @@ class ImageType(StrEnum):
     "/metadata_submission/{id}/image/{image_type}",
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def set_submission_image(
+def set_submission_image(
     id: str,
     image_type: ImageType,
     body: schemas.UploadCompleteRequest,
@@ -1944,7 +1946,7 @@ async def set_submission_image(
     "/metadata_submission/{id}/image/{image_type}",
     response_model=schemas_submission.SubmissionMetadataSchema,
 )
-async def delete_submission_image(
+def delete_submission_image(
     id: str,
     image_type: ImageType,
     user: models.User = Depends(get_current_user),
@@ -2356,7 +2358,7 @@ def get_users(
 @router.post(
     "/users/{id}", responses=login_required_responses, response_model=schemas.User, tags=["user"]
 )
-async def update_user(
+def update_user(
     id: UUID,
     body: schemas.User,
     db: Session = Depends(get_db),
