@@ -15,6 +15,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from nmdc_server import __version__, api, auth, errors
 from nmdc_server.config import get_database_name_safely_for_logging, settings
 from nmdc_server.database import after_cursor_execute, before_cursor_execute, listen
+from nmdc_server.response_cache import LandingPageCacheMiddleware
 from nmdc_server.static_files import static_path
 from nmdc_server.swagger_ui.helpers import load_template
 
@@ -112,6 +113,12 @@ def create_app(env: typing.Mapping[str, str]) -> FastAPI:
     errors.attach_error_handlers(app)
     app.include_router(api.router, prefix="/api")
     app.include_router(auth.router, prefix="/auth")
+    # Starlette runs middleware in reverse order of registration: the last one added sees each
+    # request first and each response last. Registering the cache before the session and CORS
+    # middleware means it stores each response before they add their cookies and per-origin
+    # CORS headers. Those headers are never cached, and they are still added to cached responses.
+    if settings.landing_page_cache_enabled:
+        app.add_middleware(LandingPageCacheMiddleware)
     app.add_middleware(SessionMiddleware, secret_key=settings.session_secret_key)
 
     if settings.cors_allow_origins:

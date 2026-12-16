@@ -1,4 +1,5 @@
 import json
+import os
 from csv import DictReader
 from importlib.metadata import version
 from itertools import product
@@ -12,8 +13,12 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 from sqlalchemy.orm.session import Session
 from starlette import status as http_status
+from starlette.middleware.sessions import SessionMiddleware
 
 import nmdc_server
+from nmdc_server.app import create_app
+from nmdc_server.config import settings
+from nmdc_server.response_cache import LandingPageCacheMiddleware
 from nmdc_server.schemas import DatabaseSummary
 from tests import fakes
 
@@ -107,6 +112,32 @@ def test_api_summary(client: TestClient):
     data = resp.json()
     for field in DatabaseSummary.model_fields:
         assert field in data
+
+
+def test_landing_page_cache_sees_responses_before_session_middleware(app):
+    # app.user_middleware lists middleware in the order requests pass through them; responses
+    # pass through in the reverse order. The cache must come after the session middleware here,
+    # so that it stores each response before the session middleware adds its cookie.
+    classes = [m.cls for m in app.user_middleware]
+    assert classes.index(LandingPageCacheMiddleware) > classes.index(SessionMiddleware)
+
+
+def test_landing_page_cache_can_be_disabled(db, monkeypatch):
+    monkeypatch.setattr(settings, "landing_page_cache_enabled", False)
+    app = create_app(env=os.environ.copy())
+    assert LandingPageCacheMiddleware not in [m.cls for m in app.user_middleware]
+
+
+def test_api_summary_is_cached_within_an_app(db, client: TestClient):
+    first = client.get("/api/summary").json()
+    fakes.StudyFactory()
+    db.commit()
+
+    # The same app keeps serving the stored response...
+    assert client.get("/api/summary").json() == first
+    # ...while a new app (as after a restart) sees the new study.
+    fresh = TestClient(create_app(env=os.environ.copy())).get("/api/summary").json()
+    assert fresh["study"]["total"] == first["study"]["total"] + 1
 
 
 def test_api_stats(db: Session, client: TestClient):

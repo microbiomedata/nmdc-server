@@ -218,6 +218,9 @@ class Settings(BaseSettings):
     This will also disable the HTML previews (e.g. Krona plots) that rely on those data products.
     """
 
+    landing_page_cache_enabled: bool = True
+    """Whether to keep unfiltered landing-page API responses in memory (see response_cache.py)."""
+
     portal_banner_title: Optional[str] = None
     portal_banner_message: Optional[str] = None
 
