@@ -170,6 +170,8 @@ docker compose run \
   nmdc-server load-db -f /tmp/backup.dump
 ```
 
+3. If the `backend` service was already running, restart it with `docker compose restart backend`. The backend keeps the unfiltered landing-page API responses in memory until it restarts (see `nmdc_server/response_cache.py`), so without a restart the home page keeps showing counts from before the load. To turn that cache off locally, set `NMDC_LANDING_PAGE_CACHE_ENABLED=false` in your `.env` file.
+
 To see all CLI options run:
 
 ```bash
