@@ -15,7 +15,7 @@
   "dependencies": {
     "@fontsource/roboto": "5.2.7",
     "@mdi/font": "7.4.47",
-    "@microbiomedata/data-harmonizer": "^1.7.1",
+    "@microbiomedata/data-harmonizer": "^1.8.0",
     "@sentry/vue": "^11.27.0",
     "@types/lodash": "^4.17.20",
     "@vue-leaflet/vue-leaflet": "^0.10.1",
@@ -47,12 +47,12 @@
     "pinia": "^3.0.4",
     "popper.js": "1.16.1",
     "protobufjs": "^7.6.6",
-    "vue": "^3.5.21",
+    "vue": "^3.5.47",
     "vue-google-charts": "^1.1.0",
     "vue-gtag": "^3.6.3",
     "vue-router": "^4.5.1",
     "vuetify": "^3.11.6",
-    "xlsx": "^0.17.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@sentry/bundler-plugins": "^11.27.0",
@@ -81,6 +81,8 @@
     "vue-tsc": "^3.0.7"
   },
   "resolutions": {
+    "lodash": "^4.18.0",
+    "minimist": "^0.2.4",
     "vite": "7.3.7"
   },
   "packageManager": "yarn@1.22.22+sha256.c17d3797fb9a9115bf375e31bfd30058cac6bc9c3b8807a3d8cb2094794b51ca"
