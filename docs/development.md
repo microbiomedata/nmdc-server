@@ -114,6 +114,13 @@ Whether you use the real or fake GCS server, you will need to set up authenticat
     gcloud auth application-default login --impersonate-service-account <service account email will be provided by team member>
     ```
 
+> On Linux hosts, the ADC file is readable only by your user, so the backend container's non-root user cannot read it and the backend will exit during startup with a `PermissionError`. To work around this, run the backend as root locally by creating a `docker-compose.override.yml` file (ignored by git) with the following contents:
+> ```yaml
+> services:
+>   backend:
+>     user: root
+> ```
+
 You also must generate a local object name prefix. This prefix is used to differentiate which system uploaded to the shared GCS bucket. Local development systems should use the prefix `local_<random_suffix>`.
 
 1. Generate a random suffix using the following command:
