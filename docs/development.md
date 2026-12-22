@@ -337,6 +337,8 @@ export NMDC_GCS_FAKE_API_ENDPOINT=http://localhost:4443
 docker compose run backend alembic -c nmdc_server/alembic.ini revision --autogenerate
 ```
 
+> On Linux hosts, you may need to run with `--user "$(id -u):$(id -g)"` in order to avoid permission issues when writing the migration file to your local filesystem.
+
 In order to generate a migration, your database state should match HEAD.  If you started the server from a totally empty database, then the default behavior is to ignore migration scripts and set up the database to match `models.py`.  Before you can generate a migration, you need to reset your database to match HEAD.
 
 ```bash

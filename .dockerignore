@@ -1,11 +1,15 @@
-.mypy_cache
-.tox
-.coverage
-.cache
-.venv
-.vscode
-env
-*.egg-info
-node_modules
-data/
-build/
+# Exclude everything by default, then list only what the server image needs.
+*
+!.git
+!nmdc_server
+!pyproject.toml
+!uv.lock
+!README.md
+!start.sh
+!log_config.yaml
+!.env.production
+
+# Re-exclude build/editor artifacts inside the allowed directories.
+**/__pycache__
+**/*.pyc
+**/.DS_Store
