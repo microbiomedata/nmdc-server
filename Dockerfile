@@ -27,9 +27,14 @@ ENV UV_PYTHON_DOWNLOADS=0
 ENV UV_COMPILE_BYTECODE=1
 ENV UV_NO_DEV=1
 
+# Create a non-root user and group for running the application
+RUN groupadd --gid 10001 nmdc \
+    && useradd --uid 10001 --gid nmdc --no-log-init --create-home --shell /usr/sbin/nologin nmdc
+
+WORKDIR /app
+
 # Install the project's dependencies from the lockfile and cache
 # the environment in a dedicated layer.
-WORKDIR /app
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
@@ -45,5 +50,9 @@ ENV PATH="/app/.venv/bin:$PATH"
 
 COPY .env.production /app/.env
 RUN chmod +x /app/start.sh
-WORKDIR /app/
+
+# start.sh runs `nmdc-server generate-static-files`, which writes here
+RUN mkdir -p /app/static && chown -R nmdc:nmdc /app/static
+
+USER 10001:10001
 CMD ["/app/start.sh"]

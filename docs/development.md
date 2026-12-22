@@ -114,6 +114,13 @@ Whether you use the real or fake GCS server, you will need to set up authenticat
     gcloud auth application-default login --impersonate-service-account <service account email will be provided by team member>
     ```
 
+> On Linux hosts, the ADC file is readable only by your user, so the backend container's non-root user cannot read it and the backend will exit during startup with a `PermissionError`. To work around this, run the backend as root locally by creating a `docker-compose.override.yml` file (ignored by git) with the following contents:
+> ```yaml
+> services:
+>   backend:
+>     user: root
+> ```
+
 You also must generate a local object name prefix. This prefix is used to differentiate which system uploaded to the shared GCS bucket. Local development systems should use the prefix `local_<random_suffix>`.
 
 1. Generate a random suffix using the following command:
@@ -336,6 +343,8 @@ export NMDC_GCS_FAKE_API_ENDPOINT=http://localhost:4443
 # Autogenerate a migration diff from the current HEAD
 docker compose run backend alembic -c nmdc_server/alembic.ini revision --autogenerate
 ```
+
+> On Linux hosts, you may need to run with `--user "$(id -u):$(id -g)"` in order to avoid permission issues when writing the migration file to your local filesystem.
 
 In order to generate a migration, your database state should match HEAD.  If you started the server from a totally empty database, then the default behavior is to ignore migration scripts and set up the database to match `models.py`.  Before you can generate a migration, you need to reset your database to match HEAD.
 

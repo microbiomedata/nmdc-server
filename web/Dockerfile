@@ -40,13 +40,11 @@ RUN --mount=type=secret,required=false,id=sentry_auth_token,env=SENTRY_AUTH_TOKE
     yarn run build
 
 
-FROM nginx:1.30-alpine AS production-stage
+FROM nginx/nginx-unprivileged:1.30-alpine AS production-stage
 LABEL org.opencontainers.image.source=https://github.com/microbiomedata/nmdc-server
 
-RUN rm -v /etc/nginx/nginx.conf
-ADD nginx.conf.template /etc/nginx/
-ADD start.sh /app/start.sh
-RUN chmod +x /app/start.sh
-COPY --from=build-stage /app/dist /www/data
+COPY nginx.conf.template /etc/nginx/
+COPY --chmod=755 start.sh /app/start.sh
+COPY --from=build-stage --chown=nginx:nginx /app/dist /www/data
 EXPOSE 80
 CMD /app/start.sh
